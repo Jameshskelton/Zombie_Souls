@@ -1,0 +1,5 @@
+{
+  "name": "LastBlock.Runtime",
+  "rootNamespace": "LastBlock",
+  "references": ["Unity.InputSystem"]
+}
