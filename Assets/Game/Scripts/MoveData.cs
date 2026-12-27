@@ -10,7 +10,7 @@ namespace LastBlock
     public enum StrikeHand { Left, Right }
 
     /// <summary>Zombie strike shape, selecting the procedural pose family.</summary>
-    public enum StrikeKind { None, Sweep, Swipe, Overhead, JumpStrike }
+    public enum StrikeKind { None, Sweep, Swipe, Overhead, JumpStrike, Bite }
 
     /// <summary>
     /// Data for one authored move. Timings are 60 Hz ticks counted from zero,
@@ -21,6 +21,8 @@ namespace LastBlock
     public sealed class MoveData
     {
         public string id = "move";
+        public Swing swing;
+        public float tracking = 1;
         [Min(1)] public int startupTicks = 6;
         [Min(1)] public int activeTicks = 3;
         [Min(1)] public int recoveryTicks = 12;
@@ -33,9 +35,10 @@ namespace LastBlock
         [Min(1)] public int hitIntervalTicks = 6;
         /// <summary>Heavy or committed moves stagger the target on a hit.</summary>
         public bool stagger;
+        public bool critical;
         /// <summary>Allow a roll cancel during the last 40% of recovery.</summary>
         public bool allowRollCancel;
-        /// <summary>Forward step applied to the hips during the active window (metres).</summary>
+        /// <summary>Forward travel shared between collision-constrained root and hips (metres).</summary>
         public float stepDistance;
         /// <summary>Zombie pose family for this move; None for fist punches.</summary>
         public StrikeKind strikeKind;

@@ -20,11 +20,12 @@ namespace LastBlock
 
     public sealed class ZombieTactics
     {
-        readonly int[] ready = new int[5];
-        readonly int[] weights = new int[5];
+        readonly int[] ready = new int[6];
+        readonly int[] weights = new int[6];
         uint random;
         public StrikeKind Last { get; private set; }
         public StrikeKind Previous { get; private set; }
+        public bool Exposed { get; private set; }
         public int ReadyAt { get; private set; }
         public string Reason { get; private set; }
 
@@ -34,6 +35,7 @@ namespace LastBlock
             random = seed == 0 ? 1u : unchecked((uint)seed);
             Last = Previous = StrikeKind.None;
             ReadyAt = Math.Max(1, reaction);
+            Exposed = false;
             Reason = "Observing";
         }
 
@@ -44,6 +46,7 @@ namespace LastBlock
             bool still = Math.Abs(o.RadialSpeed) < .45f && o.LateralSpeed < .45f;
             switch (kind)
             {
+                case StrikeKind.Bite: return o.Distance<=1.06f ? 60 : 0;
                 case StrikeKind.Sweep: return o.Distance <= 1.06f ? (circling ? 85 : 21) : 0;
                 case StrikeKind.Swipe: return o.Distance <= 1.09f ? (o.Recovering ? 100 : 40) : 0;
                 case StrikeKind.Overhead: return o.Distance <= 1.03f ? (still ? 60 : 8) : 0;
@@ -63,14 +66,14 @@ namespace LastBlock
             return (int)(random % (uint)limit);
         }
 
-        public StrikeKind Choose(int tick, DuelObservation o, MoveData[] moves, float aggression)
+        public StrikeKind Choose(int tick, DuelObservation o, MoveData[] moves, float aggression,DuelDamage injury=null)
         {
             if (tick < ReadyAt || aggression <= 0) return StrikeKind.None;
             int total = 0;
             Array.Clear(weights, 0, weights.Length);
             foreach (var move in moves)
             {
-                if (move == null) continue;
+                if (move == null || (injury!=null && !injury.Allows(move))) continue;
                 int i = (int)move.strikeKind;
                 if (i == 0 || tick < ready[i] || weights[i] != 0) continue;
                 int score = Weight(move.strikeKind, o);
@@ -108,6 +111,7 @@ namespace LastBlock
         {
             int pause = (int)((1 - Math.Clamp(aggression, 0f, 1f)) * 30);
             ReadyAt = tick + Math.Max(1, reaction) + pause + (missed ? 16 : 0);
+            Exposed = missed;
             Reason = missed ? "Missed - exposed" : "Regroup";
         }
     }

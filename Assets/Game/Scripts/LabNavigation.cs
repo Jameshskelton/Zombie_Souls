@@ -78,6 +78,7 @@ namespace LastBlock
             if (Mathf.Abs(a.y - b.y) > MaxRise) return false;
             var delta = b - a;
             delta.y = 0;
+            if (delta.sqrMagnitude < .0001f) return !leap;
             var bottom = a + Vector3.up * .44f;
             var top = a + Vector3.up * (leap ? 2.27f : 1.51f);
             if (leap && Physics.CheckCapsule(bottom, top, Radius, 1, QueryTriggerInteraction.Ignore)) return false;

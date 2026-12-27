@@ -1,3 +1,63 @@
+# V0.8 · Advanced combat and V0.7 impact · 155/155 passed
+
+The lab includes combat impact, poise and stance breaking, heavy critical hits, perfect evasion and counterattacks, body-part damage, impaired limbs, crawling and a bite fallback. See README.md for controls and the hands-on route. These tuning values are provisional.
+
+- Unity 6000.7.1f1 completed setup and passed all 155 tests with zero failures and zero skipped in Logs/Audit.tbN1I8/results.xml. All 153 original cases passed. The two additions check torso-first and head-first contact with reversed hurtbox registration order.
+- Logs/Audit.q5IwKu recorded 150/153. The resolver previously committed damage to the first intersecting region in registration order. It now compares first entry times across all visible regions and weapon samples per target. The three original stun and health assertions remain unchanged.
+- The standalone harness passed all 56 code-only tests. A separate randomized check compared 100,000 segment and sphere cases against closest-point geometry. The rules replay reproduced the same stance break and critical timing at 30, 60 and 120 FPS assuming fixed torso contacts.
+- The automated duel finished in 246 frames with five player attack attempts, five contacts, four enemy attack starts, player HP 100 and zombie HP 0. A single scripted win does not establish balance. Verify sound, vibration, readability and fairness in live play.
+
+# Earlier weapon work · 104/104 passed
+
+The weapon work remains in the lab. The survivor begins with fists. The 2×4, knife and spear are available at spawn. Tap E while stationary to pick up an item, 1 or 2 to select, 0 for fists and G to drop. See README.md for practice drills.
+
+- Unity setup and all 104 tests passed with zero skipped in Logs/Audit.lOrZhy/results.xml. All 93 V0.6 names passed. The 11 additions cover weapon definitions, light sequences, window counts at three render rates, inventory, interruption, reach, bracing, multi-target contact and side cover.
+- The standalone compiler checked runtime, editor and test assemblies. All 31 code-only tests passed.
+- Manual checks remain for grip alignment, visible wall clipping, reach feel and balance in doorway and open-lot encounters. The three-rate tests count active ticks. They do not compare full physics damage logs at different frame rates.
+
+# V0.6 · Animation · 93/93 passed
+
+Both actors use generated skinned meshes on their existing 15-bone skeletons. F6 switches the debug geometry. MotionTree and PoseLayers sample directional locomotion, wind-up and recovery transitions, breathing, aim, foot IK and directional recoil. Controller movement includes attack root deltas before hand sweeps. DeathRig simulates the fallen body independently of the controller.
+
+- Unity 6000.7.1f1 bundled Roslyn compiled the runtime, editor and test assemblies. The standalone runner passed all 28 code-only tests. The serialized survivor and zombie hierarchies each contain the expected 15 linked transforms.
+- The suite contains all 82 names from Logs/Audit.sZY54c plus four math tests and seven Play Mode coroutines. Unity setup passed in Logs/Audit.g57RPR. All 82 previous tests passed. The first run scored 92/93 because the new reset test checked rest height after terrain IK had already lowered the pelvis by 0.032 m. The revised test checks rest height immediately, then compares the grounded height with the pre-death pose at the same tolerance. Gameplay code was unchanged by this correction.
+- Unity passed all 93 tests with zero failures and zero skipped. Evidence is in Logs/Audit.iyB63G/results.xml.
+- Follow the animation checks in README.md to inspect terrain, skin deformation, active frame alignment, recoil, death and reset. Motion is sampled by a custom tree. Imported Mecanim Humanoid clips and retargeting are outside this build.
+
+# V0.5 · Movement and camera · 82/82 passed
+
+## Verification
+
+- Logs/Audit.3Lct2q recorded 65/66 before V0.5. WallDeniesAttackEvenAtMeleeRange failed because an attack began through cover. ZombieBrain now checks direct chest visibility independently of capsule clearance. The original test is unchanged.
+- Unity 6000.7.1f1 completed scene setup and passed 82 of 82 tests, with zero failed and zero skipped. Evidence is in Logs/Audit.sZY54c/results.xml. All 66 earlier test names were present and passing, including the wall regression. The 16 additions comprise six math tests and ten movement and camera Play Mode tests.
+- The first V0.5 run passed 74/82. The eight failures involved virtual input. Creating devices after the input fixture configured batch routing and loading the scene inside each test resolved all eight. No gameplay assertions were removed. The separate compiler harness also passed all 24 code-only tests.
+- Playtest lock-on strafing, camera recovery, target switching, sprint momentum and backsteps using README.md. The original model remains available through F6 in V0.6.
+
+## Input and camera timing
+
+A 12-second synthetic run per refresh rate used the production combat accumulator and camera offset function. It assumed constant 3.4 m/s travel, an unobstructed camera and uniform frame intervals. Wait is from an input sample to a frame with a simulation tick. Speed error is the RMS deviation from constant camera speed, excluding the first second.
+
+| Render FPS | Mean wait (ms) | Max wait (ms) | Raw speed error (m/s) | Corrected speed error (m/s) |
+|---|---:|---:|---:|---:|
+| 30 | 0 | 0 | 0 | <0.001 |
+| 60 | 0 | 0 | 0 | <0.001 |
+| 90 | 3.71 | 11.11 | 2.404 | <0.001 |
+| 120 | 4.17 | 8.33 | 3.400 | <0.001 |
+| 144 | 5.22 | 13.89 | 4.023 | <0.001 |
+| 165 | 5.52 | 12.12 | 4.498 | <0.001 |
+
+These measurements exclude device polling, work before input sampling, rendering, display latency, turns, collisions and animation. F3 exposes live movement and camera measurements. Verify visually on the target display.
+
+## Previous V0.4 implementation notes
+
+The V0.3 baseline passed 45/45 in Logs/Audit.tnonLa/results.xml, superseding the historical report below. All 45 tests remain in the suite.
+
+- ZombieBrain, ZombieTactics and LabNavigation implement autonomous combat, deterministic weighted attack decisions and routing around CombatLab obstacles. Use T to return to scripted mode.
+- Runtime and test assemblies compiled against Unity 6000.7.1f1 references. All 18 code-only test methods passed. A separate approximate collision harness using the 23 scene boxes found routes from spawn, around the car and to the landing.
+- The expanded suite has 66 tests, including 48 Play Mode coroutines. The isolated Unity attempt stopped at Package Manager socket creation with EPERM. Run ./Audit_Lab.command with Unity closed, then playtest the duel before declaring runtime acceptance.
+
+## Historical audit before the 45-test pass
+
 # Combat Lab engineering audit · 2026-12-26
 
 **Release decision — keep V0.1 and V0.2 open.** Their source is present and independently compiled. Neither meets the runtime acceptance gate yet. The working tree also included partial V0.3 scripted attacks. Those were reviewed for regressions only. No roadmap advancement.

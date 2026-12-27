@@ -48,13 +48,15 @@ namespace LastBlock
                 return Vector3.zero;
             }
 
-            // Sound gives the lab zombie a pursuit destination. Selecting an
+            // Inside awareness range the zombie can pursue through cover. Selecting an
             // attack additionally requires a clear approach and line of sight.
-            if (!LabNavigation.Clear(origin, target))
+            // A capsule sweep misses walls already overlapping its starting radius.
+            if (CombatResolver.Occluded(origin + Vector3.up * actor.ChestHeight, target + Vector3.up * actor.ChestHeight, 1)
+                || !LabNavigation.Clear(origin, target))
             {
                 inSight = 0;
                 sampled = false;
-                if (tick >= routeAt || (waypoint - origin).sqrMagnitude < .06f)
+                if (tick >= routeAt || (routed && (waypoint - origin).sqrMagnitude < .06f))
                 {
                     navigation ??= new LabNavigation();
                     routed = navigation.Waypoint(origin, target, out waypoint);
@@ -84,12 +86,13 @@ namespace LastBlock
                         Vector3.Dot(motion, Vector3.Cross(Vector3.up, dir)),
                         player.CurrentPhase == MovePhase.Recovery,
                         distance >= 1.85f && LabNavigation.Clear(origin, target, true));
-                    var kind = tactics.Choose(tick, observation, actor.moves, actor.aggression);
+                    var options=actor.Options;
+                    var kind = tactics.Choose(tick, observation, options, actor.aggression,actor.Injury);
                     if (kind != StrikeKind.None)
                     {
-                        for (int i = 0; i < actor.moves.Length; i++)
+                        for (int i = 0; i < options.Length; i++)
                         {
-                            var move = actor.moves[i];
+                            var move = options[i];
                             if (move == null || move.strikeKind != kind) continue;
                             if (actor.TriggerAttack(i))
                             {
@@ -101,7 +104,20 @@ namespace LastBlock
                     }
                 }
             }
-            return distance > actor.engageDistance ? dir : Vector3.zero;
+            // A short lateral step after contact changes the angle without
+            // erasing the exposed window after a miss or stepping off a ledge.
+            if (Cooldown > actor.reactionTicks && !tactics.Exposed && tactics.Last != StrikeKind.None && distance < 1.2f)
+            {
+                var side = Vector3.Cross(Vector3.up, dir) * (actor.TriggeredAttacks % 2 == 0 ? 1 : -1);
+                var end = origin + side * .55f;
+                if (LabNavigation.Clear(origin, end) && Physics.Raycast(end + Vector3.up*.15f,
+                    Vector3.down, .4f, 1, QueryTriggerInteraction.Ignore))
+                {
+                    Intent = "Reposition";
+                    return side * .55f;
+                }
+            }
+            return distance > Mathf.Min(1.04f, actor.engageDistance) ? dir : Vector3.zero;
         }
     }
 }

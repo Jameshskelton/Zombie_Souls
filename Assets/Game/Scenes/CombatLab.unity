@@ -14671,11 +14671,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: LastBlock.Runtime::LastBlock.OrbitRig
   target: {fileID: 1586132913}
   distance: 4.1
-  sensitivity: 0.13
   pivotHeight: 1.38
+  sensitivity: 0.13
+  autoRecenter: 0
+  recenterDelay: 1.2
+  sprintZoom: 0.7
+  duelZoom: 0.45
+  recoveryRate: 7
   scenery:
     serializedVersion: 2
     m_Bits: 1
+  impactScale: 1
 --- !u!81 &1922289185
 AudioListener:
   m_ObjectHideFlags: 0
@@ -15967,6 +15973,11 @@ MonoBehaviour:
   approachSpeed: 2.2
   engageDistance: 1
   gravity: 21
+  autonomous: 1
+  reactionTicks: 12
+  aggression: 0.72
+  awarenessRange: 22
+  seed: 413
 --- !u!114 &2116000661
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -1,3 +1,29 @@
+# V0.8 · Advanced combat
+
+Fixed anatomical contact ordering. All 155 tests passed after adding two registration-order regressions.
+
+Added poise, stance breaks, critical hits, perfect evasion, counters, low attacks, accumulating limb damage, impaired movement, crawling and a head-swept bite. Added 18 rules tests and 14 Play Mode cases including an autonomous duel driven by simulated keyboard and mouse input.
+
+# V0.7 · Combat impact
+
+Added shared hitstop, material-specific impact sounds, swing and miss cues, directional droplets, wound marks, stamina breathing, camera impulses and controller vibration. Heavy zombie stun lasts 24 combat ticks. Added 17 tests.
+
+# Earlier weapon work
+
+Added knife, plank and spear pickups, two carry slots, permanent fists, grounded switching, drops and reclaiming. Added eight armed moves with tick-based poses, swept contact and scenery checks. The suite adds three data tests and eight Play Mode scenarios to the 93-test baseline.
+
+# V0.6 · Character animation
+
+Added skinned lab characters, F6 model comparison, directional gait blending, aim and breathing, terrain IK, hit reactions, damped knockback and ragdoll deaths. Attack motion now passes through the movement controller before hand sampling. Added four math tests and seven Play Mode tests alongside the 82 existing tests.
+
+# V0.5 · Movement and camera
+
+Added locked strafing, split stance, backsteps, sprint carry, jump tuning, camera recovery and dynamic zoom, screen-space switching, lock obstruction timeout, recentering, mouse controls and F3 measurements. Added an independent zombie sight ray for the V0.4 wall regression. Added 16 tests without removing the previous 66.
+
+# V0.4 · Autonomous duel
+
+Enabled autonomous pursuit, obstacle routing, seeded move selection, limited tracking and additional recovery after misses. T switches to scripted combat. Added 12 decision tests and nine Play Mode tests. Retained the 45 previous tests and explicitly selected manual mode for scripted attack fixtures.
+
 # Engineering audit · 2026-12-26
 
 Corrected combat ownership, timing, resource and reset state, generated scene migration, scripted attack defects and test assembly wiring. Added eight tests and Audit_Lab.command. Six standalone method bodies passed. Unity setup and 39 Play Mode coroutines remain unverified. See DEVELOPMENT_STATUS.md for current evidence. Earlier implementation notes below are historical.

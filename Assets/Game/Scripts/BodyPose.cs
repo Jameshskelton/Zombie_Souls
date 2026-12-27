@@ -2,14 +2,19 @@ using UnityEngine;
 
 namespace LastBlock
 {
-    public sealed class BodyPose : MonoBehaviour
+    public sealed partial class BodyPose : MonoBehaviour
     {
         public Transform hips, spine, head;
         public Transform[] thighs, shins, feet, arms, elbows, hands;
-        float cycle, stride;
+        float cycle, stride, stance;
+
+        public void Locomotion(Vector3 localVelocity, bool airborne, bool locked, bool stepping, float dt, Transform target=null)
+            => Gait(localVelocity,airborne,locked,stepping,dt,target);
+
         public void Rest()
         {
-            cycle = stride = 0;
+            ClearLayers();
+            cycle = stride = stance = 0;
             RestPose();
         }
 
@@ -38,9 +43,11 @@ namespace LastBlock
         /// 0 (chambered) to 1 (fully extended) across startup, active and recovery.</summary>
         public void AnimateAttack(MoveData move, int tick)
         {
+            if (move != null && move.swing != Swing.Punch) { ArmedPose(move,tick); return; }
             if (move == null || hips == null || spine == null || head == null) return;
             if (thighs == null || shins == null || feet == null || arms == null || elbows == null || hands == null
                 || thighs.Length < 2 || shins.Length < 2 || feet.Length < 2 || arms.Length < 2 || elbows.Length < 2 || hands.Length < 2) return;
+            EnterAttack(move,tick);
             int index = move.hand == StrikeHand.Right ? 1 : 0;
             float side = index == 1 ? 1 : -1;
             var phase = move.PhaseAt(tick);
@@ -61,7 +68,7 @@ namespace LastBlock
             float step = phase == MovePhase.Active ? 1f
                 : phase == MovePhase.Startup ? .3f * progress
                 : 1f - progress;
-            hips.localPosition = Vector3.up * .95f + Vector3.forward * move.stepDistance * step;
+            hips.localPosition = Vector3.up * .95f + Vector3.forward * MotionTree.LocalReach(move,tick,step);
             hips.localRotation = Quaternion.identity;
             spine.localRotation = Quaternion.Euler(12 * ext, side * (18 - 48 * ext), 0);
             head.localRotation = Quaternion.Euler(0, side * 10 * ext, 0);
@@ -83,6 +90,7 @@ namespace LastBlock
                 }
                 hands[i].localRotation = Quaternion.identity;
             }
+            BlendAttack(move,tick);
         }
 
         /// <summary>Procedural zombie attack pose sampled once per combat tick.
@@ -92,6 +100,7 @@ namespace LastBlock
             if (move == null || hips == null || spine == null || head == null) return;
             if (thighs == null || shins == null || feet == null || arms == null || elbows == null || hands == null
                 || thighs.Length < 2 || shins.Length < 2 || feet.Length < 2 || arms.Length < 2 || elbows.Length < 2 || hands.Length < 2) return;
+            EnterAttack(move,tick);
             int index = move.hand == StrikeHand.Right ? 1 : 0;
             var phase = move.PhaseAt(tick);
             float progress = phase switch
@@ -111,11 +120,12 @@ namespace LastBlock
             };
             float swing = phase == MovePhase.Active ? (tick - move.startupTicks + 1f) / move.activeTicks
                 : phase == MovePhase.Recovery ? 1 - progress : 0;
+            hips.localRotation=Quaternion.identity;
             switch (move.strikeKind)
             {
                 case StrikeKind.Sweep:
                     // Shoulder drops, hand scrapes the ground in front of the feet.
-                    hips.localPosition = Vector3.up * (.95f - .51f * ext) + Vector3.forward * move.stepDistance * ext;
+                    hips.localPosition = Vector3.up * (.95f - .51f * ext) + Vector3.forward * MotionTree.LocalReach(move,tick,ext);
                     spine.localRotation = Quaternion.Euler(50 * ext, (15 - 45 * swing) * ext, 0);
                     head.localRotation = Quaternion.Euler(20 * ext, 0, 0);
                     for (int i = 0; i < 2; i++)
@@ -139,7 +149,7 @@ namespace LastBlock
                     break;
                 case StrikeKind.Swipe:
                     // Elbow flares during startup, then the arm sweeps across the chest.
-                    hips.localPosition = Vector3.up * .95f + Vector3.forward * move.stepDistance * ext;
+                    hips.localPosition = Vector3.up * .95f + Vector3.forward * MotionTree.LocalReach(move,tick,ext);
                     spine.localRotation = Quaternion.Euler(6, (18 - 65 * swing) * (index == 1 ? 1 : -1), 0);
                     head.localRotation = Quaternion.Euler(0, (ext - .5f) * 20 * (index == 1 ? 1 : -1), 0);
                     for (int i = 0; i < 2; i++)
@@ -165,7 +175,7 @@ namespace LastBlock
                     // Both hands rise, pause, then descend on the active window.
                     float raise = phase == MovePhase.Startup ? Mathf.Min(1, 1.5f * progress)
                         : phase == MovePhase.Active ? 1f - swing : 0f;
-                    hips.localPosition = Vector3.up * (.95f - .06f * raise) + Vector3.forward * move.stepDistance * ext;
+                    hips.localPosition = Vector3.up * (.95f - .06f * raise) + Vector3.forward * MotionTree.LocalReach(move,tick,ext);
                     spine.localRotation = Quaternion.Euler(-12 * raise + 14 * ext, 0, 0);
                     head.localRotation = Quaternion.Euler(10 * raise, 0, 0);
                     for (int i = 0; i < 2; i++)
@@ -200,6 +210,7 @@ namespace LastBlock
                     RestPose();
                     break;
             }
+            BlendAttack(move,tick);
         }
 
         public void DeadPose()
@@ -222,6 +233,7 @@ namespace LastBlock
         public void Animate(float speed, bool airborne, float roll, float dt)
         {
             if (hips == null || spine == null || head == null) return;
+            outsideGait=true;
             cycle += speed * dt * 3.1f;
             stride = Mathf.MoveTowards(stride, Mathf.Clamp01(speed / 5), dt * 8);
             float tuck = Mathf.SmoothStep(0, 1, Mathf.Min(roll, 1 - roll) * 5);

@@ -60,12 +60,13 @@ namespace LastBlock
     {
         public readonly List<HitRecord> Records = new List<HitRecord>();
         internal readonly List<HitRecord> TickHits = new();
-        internal readonly HashSet<Object> TickOwners = new();
+        internal readonly Dictionary<Component,CombatResolver.Contact> Candidates = new();
         public int AttackId;
         public float LastReach;
         public void Begin(int attackId)
         {
             Records.Clear();
+            Candidates.Clear();
             AttackId = attackId;
             LastReach = 0;
         }
